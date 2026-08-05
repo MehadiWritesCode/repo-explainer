@@ -6,6 +6,7 @@ import {
   getMultipleFileContents,
 } from "@/lib/github/fetchRepo";
 import { filterRepoTree, pickPriorityFiles } from "@/lib/github/filterFiles";
+import { buildRepoMap } from "@/lib/analysis/buildRepoMap";
 
 export async function POST(req: Request) {
   try {
@@ -26,10 +27,16 @@ export async function POST(req: Request) {
     const priorityPaths = pickPriorityFiles(filtered);
     const priorityFiles = await getMultipleFileContents(meta, priorityPaths);
 
+    const filePaths = filtered.map((f) => f.path);
+    const { tree, textOutline } = buildRepoMap(filePaths);
+
     return NextResponse.json({
       meta,
       totalFiles: filtered.length,
-      filePaths: filtered.map((f) => f.path),
+      repoMap: {
+        tree,
+        textOutline,
+      },
       priorityFiles,
     });
   } catch (err) {
