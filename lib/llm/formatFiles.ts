@@ -1,8 +1,12 @@
 import type { RepoFile } from "@/types/repo.types";
 
-const MAX_CONTENT_PER_FILE = 3000; // truncate huge files to save tokens
+const MAX_CONTENT_PER_FILE = 3000;
 
 export function formatPriorityFiles(files: RepoFile[]): string {
+  if (files.length === 0) {
+    return "(No priority files found)";
+  }
+
   return files
     .map((f) => {
       const truncated = f.content.slice(0, MAX_CONTENT_PER_FILE);
