@@ -25,9 +25,6 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Tracks the in-flight request so a new submit (or unmount) can cancel
-  // the previous one — prevents a slow, stale response from overwriting
-  // newer state (a real race condition with the previous fetch code).
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {

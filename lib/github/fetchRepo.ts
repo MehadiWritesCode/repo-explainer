@@ -12,8 +12,6 @@ function githubHeaders(): HeadersInit {
     "User-Agent": "repo-explainer-app",
   };
 
-  // Optional: raises rate limit from 60/hr to 5000/hr.
-  // Only needed if you expect heavy usage/demo traffic.
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }

@@ -6,15 +6,6 @@ export type RepoMapNode = {
   fileCount?: number; // only for folders — total files nested inside
 };
 
-/**
- * Converts a flat list of file paths into a nested folder/file tree.
- * e.g. ["src/app/page.tsx", "src/utils/foo.ts"] becomes:
- * src/
- *   app/
- *     page.tsx
- *   utils/
- *     foo.ts
- */
 export function buildRepoTree(filePaths: string[]): RepoMapNode[] {
   const root: RepoMapNode[] = [];
 

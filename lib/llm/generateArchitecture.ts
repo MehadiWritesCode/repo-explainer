@@ -46,9 +46,6 @@ ${priorityFilesContent}
 Based on the above, generate the architecture overview and onboarding guide.`;
 }
 
-// Heading-compliance check mirroring the prompt's formatting rules.
-// Cheap structural check, not a full markdown parse — good enough to
-// decide "is this response usable or should we retry/fall back".
 function hasValidHeadingStructure(content: string): boolean {
   const hasArchitectureHeading = /^##\s+Architecture Overview/m.test(content);
   const hasOnboardingHeading = /^##\s+Onboarding Guide/m.test(content);

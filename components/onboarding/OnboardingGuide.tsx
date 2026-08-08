@@ -51,6 +51,8 @@ function normalizeHeadings(raw: string): string {
     .join("\n");
 }
 
+type Language = "en" | "bn";
+
 export function OnboardingGuide({
   content,
   owner,
@@ -61,27 +63,46 @@ export function OnboardingGuide({
   // after mount, since server render time and client render time differ.
   const [generatedAt, setGeneratedAt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [language, setLanguage] = useState<Language>("en");
+  const [translatedContent, setTranslatedContent] = useState<string | null>(
+    null,
+  );
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
 
   useEffect(() => {
     setGeneratedAt(new Date().toLocaleString());
   }, []);
 
+  // Reset any cached translation if the source content changes
+  // (e.g. a new repo was analyzed).
+  useEffect(() => {
+    setTranslatedContent(null);
+    setLanguage("en");
+    setTranslationError(null);
+  }, [content]);
+
+  const activeContent =
+    language === "bn" && translatedContent ? translatedContent : content;
+
   const handleDownload = () => {
-    const markdown = `# ${owner}/${repo}\n\n${normalizeHeadings(content)}`;
+    const markdown = `# ${owner}/${repo}\n\n${normalizeHeadings(
+      activeContent,
+    )}`;
     const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `${sanitizeForFilename(owner)}-${sanitizeForFilename(
       repo,
-    )}-analysis.md`;
+    )}-analysis${language === "bn" ? "-bn" : ""}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(normalizeHeadings(content));
+      await navigator.clipboard.writeText(normalizeHeadings(activeContent));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -89,6 +110,39 @@ export function OnboardingGuide({
       // the user still has the Download button as a fallback.
     }
   };
+
+  const handleTranslate = async () => {
+    // Already have a cached translation — just switch back to it.
+    if (translatedContent) {
+      setLanguage("bn");
+      return;
+    }
+
+    setIsTranslating(true);
+    setTranslationError(null);
+
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, targetLanguage: "bn" }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Translation request failed (${res.status})`);
+      }
+
+      const data = await res.json();
+      setTranslatedContent(data.translatedText as string);
+      setLanguage("bn");
+    } catch {
+      setTranslationError("অনুবাদ করা যায়নি, আবার চেষ্টা করুন।");
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleShowEnglish = () => setLanguage("en");
 
   return (
     <div className="bg-white sm:rounded-2xl shadow-lg border-0 sm:border sm:border-slate-200/60 overflow-hidden">
@@ -104,7 +158,34 @@ export function OnboardingGuide({
               <span className="font-medium">{fileCount} files analyzed</span>
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Language toggle */}
+            <div className="flex items-center rounded-lg border border-slate-200/60 overflow-hidden">
+              <button
+                onClick={handleShowEnglish}
+                aria-pressed={language === "en"}
+                className={`px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+                  language === "en"
+                    ? "bg-blue-600 text-white"
+                    : "bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                onClick={handleTranslate}
+                disabled={isTranslating}
+                aria-pressed={language === "bn"}
+                className={`px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+                  language === "bn"
+                    ? "bg-blue-600 text-white"
+                    : "bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {isTranslating ? "অনুবাদ হচ্ছে…" : "বাংলা"}
+              </button>
+            </div>
+
             <button
               onClick={handleCopy}
               aria-label={
@@ -125,11 +206,18 @@ export function OnboardingGuide({
             </button>
           </div>
         </div>
+
+        {translationError && (
+          <p className="mt-3 text-sm text-red-600" role="alert">
+            {translationError}
+          </p>
+        )}
       </div>
 
       {/* Content Section */}
       <div className="px-4 sm:px-8 lg:px-10 py-8 sm:py-10 lg:py-12">
         <div
+          lang={language === "bn" ? "bn" : "en"}
           className="prose prose-sm sm:prose-base max-w-none
           prose-headings:font-bold prose-headings:text-slate-900
           prose-h1:text-3xl sm:prose-h1:text-4xl prose-h1:mt-8 prose-h1:mb-4
@@ -153,7 +241,7 @@ export function OnboardingGuide({
         "
         >
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {normalizeHeadings(content)}
+            {normalizeHeadings(activeContent)}
           </ReactMarkdown>
         </div>
       </div>
@@ -163,6 +251,7 @@ export function OnboardingGuide({
         <p className="text-xs text-slate-500 font-medium">
           Generated by Explain This Codebase
           {generatedAt ? ` • ${generatedAt}` : ""}
+          {language === "bn" ? " • অনুবাদিত (Bengali)" : ""}
         </p>
       </div>
     </div>
