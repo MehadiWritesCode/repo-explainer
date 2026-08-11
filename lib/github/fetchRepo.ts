@@ -3,8 +3,20 @@ import type {
   RepoMeta,
   RepoFile,
 } from "@/types/repo.types";
+import { env } from "@/lib/env";
 
 const GITHUB_API = "https://api.github.com";
+
+export class GithubRateLimitError extends Error {
+  resetAt: Date | null;
+
+  constructor(resetAt: Date | null) {
+    const when = resetAt ? ` Resets at ${resetAt.toISOString()}.` : "";
+    super(`GitHub API rate limit exceeded.${when}`);
+    this.name = "GithubRateLimitError";
+    this.resetAt = resetAt;
+  }
+}
 
 function githubHeaders(): HeadersInit {
   const headers: HeadersInit = {
@@ -12,11 +24,29 @@ function githubHeaders(): HeadersInit {
     "User-Agent": "repo-explainer-app",
   };
 
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  if (env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
   }
 
   return headers;
+}
+
+async function throwForGithubError(
+  res: Response,
+  context: string,
+): Promise<never> {
+  const remaining = res.headers.get("x-ratelimit-remaining");
+  const resetHeader = res.headers.get("x-ratelimit-reset");
+
+  const isRateLimited =
+    (res.status === 403 || res.status === 429) && remaining === "0";
+
+  if (isRateLimited) {
+    const resetAt = resetHeader ? new Date(Number(resetHeader) * 1000) : null;
+    throw new GithubRateLimitError(resetAt);
+  }
+
+  throw new Error(`${context} (${res.status})`);
 }
 
 /** Step 1: get the repo's default branch */
@@ -29,7 +59,7 @@ export async function getRepoMeta(
   });
 
   if (!res.ok) {
-    throw new Error(`Repo not found or inaccessible (${res.status})`);
+    await throwForGithubError(res, "Repo not found or inaccessible");
   }
 
   const json = await res.json();
@@ -49,7 +79,7 @@ export async function getRepoTree(meta: RepoMeta): Promise<GithubTreeResponse> {
   );
 
   if (!res.ok) {
-    throw new Error(`Failed to fetch repo tree (${res.status})`);
+    await throwForGithubError(res, "Failed to fetch repo tree");
   }
 
   const json: GithubTreeResponse = await res.json();
@@ -66,7 +96,18 @@ export async function getFileContent(
     { headers: githubHeaders() },
   );
 
-  if (!res.ok) return null;
+  if (!res.ok) {
+    if (
+      res.status === 403 &&
+      res.headers.get("x-ratelimit-remaining") === "0"
+    ) {
+      const resetHeader = res.headers.get("x-ratelimit-reset");
+      throw new GithubRateLimitError(
+        resetHeader ? new Date(Number(resetHeader) * 1000) : null,
+      );
+    }
+    return null;
+  }
 
   const json = await res.json();
 
@@ -78,7 +119,6 @@ export async function getFileContent(
   return null;
 }
 
-/** Fetch content for multiple files in parallel, with a concurrency cap */
 export async function getMultipleFileContents(
   meta: RepoMeta,
   paths: string[],
@@ -86,15 +126,27 @@ export async function getMultipleFileContents(
 ): Promise<RepoFile[]> {
   const results: RepoFile[] = [];
   const queue = [...paths];
+  let rateLimited = false;
 
   async function worker() {
-    while (queue.length > 0) {
+    while (queue.length > 0 && !rateLimited) {
       const path = queue.shift();
       if (!path) continue;
 
-      const content = await getFileContent(meta, path);
-      if (content !== null) {
-        results.push({ path, content, size: content.length });
+      try {
+        const content = await getFileContent(meta, path);
+        if (content !== null) {
+          results.push({ path, content, size: content.length });
+        }
+      } catch (err) {
+        if (err instanceof GithubRateLimitError) {
+          rateLimited = true;
+          console.warn(
+            "GitHub rate limit hit mid-fetch, returning partial results",
+          );
+        } else {
+          console.warn(`Failed to fetch ${path}:`, err);
+        }
       }
     }
   }

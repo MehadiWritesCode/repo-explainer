@@ -3,7 +3,7 @@ export type RepoMapNode = {
   path: string;
   type: "file" | "folder";
   children?: RepoMapNode[];
-  fileCount?: number; // only for folders — total files nested inside
+  fileCount?: number;
 };
 
 export function buildRepoTree(filePaths: string[]): RepoMapNode[] {
@@ -56,18 +56,6 @@ export function annotateFileCounts(nodes: RepoMapNode[]): number {
   return total;
 }
 
-/**
- * Renders the tree as an indented text outline — this is the format
- * we'll actually feed to the LLM (much more token-efficient than JSON).
- *
- * Example output:
- * src/ (12 files)
- *   app/ (4 files)
- *     page.tsx
- *     layout.tsx
- *   utils/ (3 files)
- *     helpers.ts
- */
 export function renderTreeAsText(
   nodes: RepoMapNode[],
   depth = 0,
@@ -98,10 +86,6 @@ export function renderTreeAsText(
   return output;
 }
 
-/**
- * Main entry point: takes raw file paths, returns both the tree
- * and a text summary ready for LLM input.
- */
 export function buildRepoMap(filePaths: string[]) {
   const tree = buildRepoTree(filePaths);
   annotateFileCounts(tree);

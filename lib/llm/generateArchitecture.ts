@@ -1,3 +1,5 @@
+import { env, assertRequiredEnv } from "@/lib/env";
+
 type LLMResult = {
   content: string;
   provider: "groq" | "gemini";
@@ -87,7 +89,7 @@ async function callGroqOnce(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        Authorization: `Bearer ${env.GROQ_API_KEY}`,
       },
       body: JSON.stringify({
         model: "llama-3.3-70b-versatile",
@@ -130,7 +132,7 @@ async function callGeminiOnce(
   priorityFilesContent: string,
 ): Promise<LLMResult> {
   const res = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -175,11 +177,6 @@ async function callGeminiOnce(
   return { content, provider: "gemini" };
 }
 
-// Runs one provider call function with retry-with-backoff on retryable
-// errors (429 / 5xx / timeout), and re-attempts once if the response
-// comes back without the required heading structure — since a malformed
-// response from a probabilistic model is often just bad luck, not a
-// permanent failure.
 async function callWithRetries(
   callOnce: (
     textOutline: string,
@@ -204,8 +201,7 @@ async function callWithRetries(
           await sleep(RETRY_BASE_DELAY_MS * attempt);
           continue;
         }
-        // Last attempt: return what we have. The UI's normalizeHeadings()
-        // fallback will still make it presentable.
+
         return result;
       }
 
@@ -227,14 +223,12 @@ async function callWithRetries(
   throw lastError;
 }
 
-/**
- * Main entry point — tries Groq (with retries) first, falls back to
- * Gemini (with retries) if it fails entirely.
- */
 export async function generateArchitecture(
   textOutline: string,
   priorityFilesContent: string,
 ): Promise<LLMResult> {
+  assertRequiredEnv();
+
   try {
     return await callWithRetries(
       callGroqOnce,

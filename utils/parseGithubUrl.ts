@@ -3,13 +3,6 @@ export type ParsedRepo = {
   repo: string;
 };
 
-/**
- * Accepts URLs like:
- * https://github.com/owner/repo
- * https://github.com/owner/repo/
- * https://github.com/owner/repo.git
- * github.com/owner/repo
- */
 export function parseGithubUrl(input: string): ParsedRepo | null {
   const trimmed = input.trim().replace(/\.git$/, "");
 
