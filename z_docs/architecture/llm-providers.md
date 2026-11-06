@@ -38,7 +38,7 @@ The prompt asks for fixed headings:
 - `## Onboarding Guide`
 - `### ` sub-headings inside them
 
-After each answer, `hasValidHeadingStructure()` checks for these headings. If missing, the app retries once. If it is still wrong on the last try, the answer is returned as is (the UI then fixes headings — see [export.md](./export.md)).
+After each answer, `hasValidHeadingStructure()` checks for these headings. If missing, the app retries once. If it is still wrong on the last try, the answer is returned as is (the UI then fixes headings — see [export.md](../features/export.md)).
 
 ## Prompt rules (short)
 
@@ -56,8 +56,8 @@ If the answer hits the length limit, a warning is logged. The text is still used
 
 ## Chat and translate
 
-These two features call Groq directly from their own route files. They do **not** use this fallback logic. See [chat.md](./chat.md) and [translate.md](./translate.md).
+These two features call Groq directly from their own route files. They do **not** use this fallback logic. See [chat.md](../features/chat.md) and [translate.md](../features/translate.md).
 
 ## Environment variables
 
-`GROQ_API_KEY` and `GEMINI_API_KEY` are both required. See [setup.md](./setup.md).
+`GROQ_API_KEY` and `GEMINI_API_KEY` are both required. See [setup.md](../guides/setup.md).

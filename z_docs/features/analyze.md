@@ -33,10 +33,10 @@ This is the main feature. It takes a GitHub URL and returns the full analysis.
    - full file tree,
    - filter the tree,
    - pick the priority files and download their content.
-   See [github-fetching.md](./github-fetching.md) and [file-filtering.md](./file-filtering.md).
-4. **Build the repo map** (folder outline). See [repo-map.md](./repo-map.md).
+   See [github-fetching.md](../architecture/github-fetching.md) and [file-filtering.md](../architecture/file-filtering.md).
+4. **Build the repo map** (folder outline). See [repo-map.md](../architecture/repo-map.md).
 5. **Format the priority files** for the AI. Each file is cut to 3000 characters.
-6. **Ask the AI** (cached 1 hour). See [llm-providers.md](./llm-providers.md).
+6. **Ask the AI** (cached 1 hour). See [llm-providers.md](../architecture/llm-providers.md).
 7. **Return JSON** to the browser.
 
 ## Time limit

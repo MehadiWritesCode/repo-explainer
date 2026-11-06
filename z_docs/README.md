@@ -15,26 +15,26 @@ Each feature has its own file. Read only what you need.
 
 | Feature | File |
 | --- | --- |
-| Main analysis flow (the heart of the app) | [analyze.md](./analyze.md) |
-| Chat with the repo | [chat.md](./chat.md) |
-| Bengali translation | [translate.md](./translate.md) |
-| Copy and download | [export.md](./export.md) |
-| Repo URL input | [url-input.md](./url-input.md) |
-| Fetching data from GitHub | [github-fetching.md](./github-fetching.md) |
-| Filtering and picking files | [file-filtering.md](./file-filtering.md) |
-| Repo map (folder outline) | [repo-map.md](./repo-map.md) |
-| AI providers and fallback | [llm-providers.md](./llm-providers.md) |
-| Caching | [caching.md](./caching.md) |
-| Result page UI | [result-ui.md](./result-ui.md) |
-| PWA (install as app) | [pwa.md](./pwa.md) |
+| Main analysis flow (the heart of the app) | [analyze.md](./features/analyze.md) |
+| Chat with the repo | [chat.md](./features/chat.md) |
+| Bengali translation | [translate.md](./features/translate.md) |
+| Copy and download | [export.md](./features/export.md) |
+| Repo URL input | [url-input.md](./features/url-input.md) |
+| Fetching data from GitHub | [github-fetching.md](./architecture/github-fetching.md) |
+| Filtering and picking files | [file-filtering.md](./architecture/file-filtering.md) |
+| Repo map (folder outline) | [repo-map.md](./architecture/repo-map.md) |
+| AI providers and fallback | [llm-providers.md](./architecture/llm-providers.md) |
+| Caching | [caching.md](./architecture/caching.md) |
+| Result page UI | [result-ui.md](./features/result-ui.md) |
+| PWA (install as app) | [pwa.md](./features/pwa.md) |
 
 ## Setup and reference
 
 | Topic | File |
 | --- | --- |
-| Install, env variables, run | [setup.md](./setup.md) |
-| Folder structure | [project-structure.md](./project-structure.md) |
-| Known limits and unused code | [limits-and-notes.md](./limits-and-notes.md) |
+| Install, env variables, run | [setup.md](./guides/setup.md) |
+| Folder structure | [project-structure.md](./architecture/project-structure.md) |
+| Known limits and unused code | [limits-and-notes.md](./guides/limits-and-notes.md) |
 
 ## Tech stack (short)
 
