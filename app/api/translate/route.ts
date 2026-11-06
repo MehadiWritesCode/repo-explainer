@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile", // check Groq console for latest available models
+      model: "openai/gpt-oss-120b", // check Groq console for latest available models
       max_tokens: 8000,
       temperature: 0.3,
       messages: [
