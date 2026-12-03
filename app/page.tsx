@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RepoInput } from "@/components/ui/RepoInput";
 import { OnboardingGuide } from "@/components/onboarding/OnboardingGuide";
 import { Logo } from "@/components/ui/Logo";
-import Footer from "../components/ui/Footer";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { HeroTerminal } from "@/components/ui/HeroTerminal";
+import Footer from "@/components/ui/Footer";
 
 interface AnalysisResult {
   meta: {
@@ -105,7 +107,6 @@ const ICONS = {
       <path d="M4 21a2 2 0 0 1 2-2h13" />
     </>
   ),
-  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   search: (
     <>
@@ -113,18 +114,17 @@ const ICONS = {
       <path d="m20 20-3.5-3.5" />
     </>
   ),
+  external: <path d="M7 17 17 7M8 7h9v9" />,
 };
 
 function Background() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#f7f8ff]"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-zinc-50 dark:bg-zinc-950"
     >
-      <div className="absolute -left-32 -top-40 h-[28rem] w-[28rem] animate-pulse rounded-full bg-indigo-400/30 blur-3xl" />
-      <div className="absolute -right-32 -top-24 h-[26rem] w-[26rem] animate-pulse rounded-full bg-fuchsia-300/30 blur-3xl [animation-delay:1.5s]" />
-      <div className="absolute left-1/3 top-[42%] h-[24rem] w-[24rem] animate-pulse rounded-full bg-cyan-300/25 blur-3xl [animation-delay:3s]" />
-      <div className="absolute inset-0 bg-[radial-gradient(rgba(99,102,241,0.18)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_top,black_25%,transparent_75%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(113,113,122,0.10)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.10)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
+      <div className="absolute left-1/2 top-[-12rem] h-[28rem] w-[44rem] -translate-x-1/2 rounded-full bg-indigo-500/15 blur-3xl dark:bg-indigo-500/20" />
     </div>
   );
 }
@@ -150,57 +150,53 @@ function LoadingPanel() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 overflow-hidden rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 sm:p-5"
+      className="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-zinc-300 sm:text-sm"
     >
-      <div className="flex items-center gap-3">
-        <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
-        <p className="text-sm font-semibold text-indigo-900">
-          {LOADING_STEPS[step]}…
-        </p>
-        <span className="ml-auto text-xs font-medium text-indigo-500">
-          up to ~30s
-        </span>
-      </div>
-
-      <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+      {LOADING_STEPS.map((label, i) => (
         <div
-          className="h-full animate-pulse rounded-full bg-linear-to-r from-indigo-500 via-violet-500 to-fuchsia-500 transition-all duration-1000 ease-out"
-          style={{ width: `${((step + 1) / LOADING_STEPS.length) * 100}%` }}
-        />
-      </div>
-
-      <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        {LOADING_STEPS.map((label, i) => (
-          <li
-            key={label}
-            className={
-              i <= step ? "font-medium text-indigo-700" : "text-indigo-300"
-            }
-          >
-            {i < step ? "✓" : "•"} {label}
-          </li>
-        ))}
-      </ol>
+          key={label}
+          className={`flex items-center gap-2 py-0.5 ${
+            i > step ? "text-zinc-700" : ""
+          }`}
+        >
+          {i < step ? (
+            <span className="text-emerald-400">✓</span>
+          ) : i === step ? (
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-400/40 border-t-indigo-400" />
+          ) : (
+            <span>·</span>
+          )}
+          <span>{label}</span>
+          {i === step && <span className="animate-pulse">…</span>}
+        </div>
+      ))}
+      <p className="mt-3 text-[11px] text-zinc-600">up to ~30s</p>
     </div>
   );
 }
+
+type Tone = "slate" | "indigo" | "emerald" | "amber";
 
 function Badge({
   children,
   tone = "slate",
 }: {
   children: ReactNode;
-  tone?: "slate" | "indigo" | "emerald" | "amber";
+  tone?: Tone;
 }) {
-  const tones = {
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
-    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  const tones: Record<Tone, string> = {
+    slate:
+      "bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700",
+    indigo:
+      "bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30",
+    emerald:
+      "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30",
+    amber:
+      "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs font-medium ring-1 ring-inset ${tones[tone]}`}
     >
       {children}
     </span>
@@ -211,31 +207,23 @@ function StatTile({
   label,
   value,
   icon,
-  mono = false,
-  gradient,
 }: {
   label: string;
   value: string;
   icon: ReactNode;
-  mono?: boolean;
-  gradient: string;
 }) {
   return (
-    <div className="group flex items-center gap-4 rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 sm:p-5">
-      <div
-        className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white shadow-md ${gradient}`}
-      >
-        <Icon>{icon}</Icon>
+    <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-indigo-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-500/50">
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+        <Icon className="h-5 w-5">{icon}</Icon>
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
           {label}
         </p>
         <p
           title={value}
-          className={`truncate text-lg font-bold text-slate-900 ${
-            mono ? "font-mono text-base" : ""
-          }`}
+          className="truncate font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100"
         >
           {value}
         </p>
@@ -249,50 +237,39 @@ const FEATURES = [
     title: "Architecture overview",
     desc: "Project type, main components and how they connect.",
     icon: ICONS.grid,
-    gradient:
-      "bg-linear-to-br from-indigo-500 to-violet-600 shadow-indigo-500/30",
   },
   {
     title: "Smart file map",
     desc: "Clean folder outline, with the noise filtered out.",
     icon: ICONS.folder,
-    gradient: "bg-linear-to-br from-sky-500 to-cyan-500 shadow-sky-500/30",
   },
   {
     title: "Onboarding path",
     desc: "Exactly which files to read first, and why.",
     icon: ICONS.route,
-    gradient:
-      "bg-linear-to-br from-fuchsia-500 to-pink-500 shadow-fuchsia-500/30",
   },
   {
     title: "Ask the repo",
     desc: "Chat with the analysis to dig into any detail.",
     icon: ICONS.chat,
-    gradient:
-      "bg-linear-to-br from-emerald-500 to-teal-500 shadow-emerald-500/30",
   },
   {
     title: "বাংলা অনুবাদ",
     desc: "Read the whole guide in Bangla with one click.",
     icon: ICONS.language,
-    gradient:
-      "bg-linear-to-br from-amber-500 to-orange-500 shadow-amber-500/30",
   },
   {
     title: "Export anywhere",
     desc: "Copy or download the guide as Markdown.",
     icon: ICONS.download,
-    gradient:
-      "bg-linear-to-br from-violet-500 to-purple-600 shadow-violet-500/30",
   },
 ];
 
 const QUICK_REPOS = [
-  { owner: "vercel", repo: "next.js", label: "Next.js" },
-  { owner: "facebook", repo: "react", label: "React" },
-  { owner: "vuejs", repo: "core", label: "Vue" },
-  { owner: "fastapi", repo: "fastapi", label: "FastAPI" },
+  { owner: "vercel", repo: "next.js", label: "next.js" },
+  { owner: "facebook", repo: "react", label: "react" },
+  { owner: "vuejs", repo: "core", label: "vue" },
+  { owner: "fastapi", repo: "fastapi", label: "fastapi" },
 ];
 
 const CONTEXT_LABEL: Record<string, string> = {
@@ -351,6 +328,7 @@ export default function Home() {
 
       const data = await response.json();
       setResult(data);
+      window.scrollTo({ top: 0 });
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         // Expected when a newer request superseded this one — not a
@@ -381,46 +359,47 @@ export default function Home() {
       <Background />
 
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-white/60 bg-white/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/70 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/70">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Logo />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+            <p className="truncate text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
               Explain This Codebase
             </p>
-            <p className="hidden text-xs font-medium text-slate-500 sm:block">
-              AI-powered repository analysis &amp; onboarding
+            <p className="hidden font-mono text-xs text-zinc-500 sm:block">
+              ai-powered repo analysis &amp; onboarding
             </p>
           </div>
 
           {result ? (
             <button
               onClick={handleReset}
-              className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-slate-800 hover:shadow-lg active:scale-95"
+              className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-zinc-700 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
             >
               <Icon className="h-4 w-4">{ICONS.search}</Icon>
               <span className="hidden sm:inline">New analysis</span>
               <span className="sm:hidden">New</span>
             </button>
           ) : (
-            <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
+            <span className="hidden items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-mono text-xs font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 sm:inline-flex">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              Free · No sign-up
+              free · no sign-up
             </span>
           )}
+          <ThemeToggle />
         </div>
       </header>
 
       {/* Main */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {/* Error banner */}
         {error && (
           <div
             role="alert"
-            className="animate-slide-up mx-auto mb-8 flex max-w-3xl items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-4 text-rose-900 shadow-sm backdrop-blur sm:px-5"
+            className="animate-slide-up mx-auto mb-8 flex max-w-3xl items-start gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-4 text-rose-900 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200 sm:px-5"
           >
             <span
               className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-rose-500 text-xs font-bold text-white"
@@ -430,14 +409,14 @@ export default function Home() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">Analysis failed</p>
-              <p className="mt-0.5 break-words text-sm text-rose-700">
+              <p className="mt-0.5 break-words text-sm text-rose-700 dark:text-rose-300">
                 {error}
               </p>
             </div>
             <button
               onClick={handleDismissError}
               aria-label="Dismiss error"
-              className="shrink-0 rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-100 hover:text-rose-700"
+              className="shrink-0 rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-100 dark:hover:bg-rose-900/50"
             >
               ✕
             </button>
@@ -445,42 +424,41 @@ export default function Home() {
         )}
 
         {!result ? (
-          <div className="space-y-16 sm:space-y-24">
+          <div className="space-y-20 sm:space-y-28">
             {/* Hero */}
-            <section className="animate-slide-up mx-auto max-w-3xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
-                <Icon className="h-4 w-4 text-fuchsia-500">{ICONS.spark}</Icon>
-                Powered by Groq &amp; Gemini
-              </span>
+            <section className="animate-slide-up grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1.5 font-mono text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                  <Icon className="h-3.5 w-3.5 text-indigo-500">
+                    {ICONS.spark}
+                  </Icon>
+                  powered by groq &amp; gemini
+                </span>
 
-              <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-                Understand any{" "}
-                <span className="bg-linear-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
-                  GitHub repo
-                </span>{" "}
-                in seconds
-              </h1>
+                <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-5xl">
+                  Understand any{" "}
+                  <span className="bg-linear-to-r from-indigo-500 to-violet-500 bg-clip-text text-transparent">
+                    GitHub repo
+                  </span>{" "}
+                  in seconds
+                </h1>
 
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Paste a repository link and get an architecture overview, a
-                clean file map and a step-by-step onboarding guide — written for
-                developers who are new to the code.
-              </p>
-            </section>
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
+                  Paste a repository link and get an architecture overview, a
+                  clean file map and a step-by-step onboarding guide — written
+                  for developers who are new to the code.
+                </p>
 
-            {/* Input card */}
-            <section className="animate-slide-up mx-auto -mt-8 max-w-3xl sm:-mt-12">
-              <div className="rounded-[1.75rem] bg-linear-to-br from-indigo-500/70 via-violet-500/50 to-fuchsia-500/70 p-px shadow-2xl shadow-indigo-500/15">
-                <div className="rounded-[calc(1.75rem-1px)] bg-white/90 p-5 backdrop-blur-xl sm:p-8">
+                <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl shadow-indigo-500/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
                   <RepoInput onSubmit={handleAnalyze} loading={loading} />
 
                   {loading && <LoadingPanel />}
 
-                  <div className="mt-7 border-t border-slate-200/70 pt-6">
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Or try a popular repo
+                  <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                    <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                      or try a popular repo
                     </p>
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="flex flex-wrap gap-2">
                       {QUICK_REPOS.map(({ owner, repo, label }) => (
                         <button
                           key={`${owner}/${repo}`}
@@ -488,31 +466,34 @@ export default function Home() {
                             handleAnalyze(`https://github.com/${owner}/${repo}`)
                           }
                           disabled={loading}
-                          className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:text-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs font-medium text-zinc-700 transition-all hover:-translate-y-0.5 hover:border-indigo-400 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
                         >
-                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-linear-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white">
-                            {label.charAt(0)}
-                          </span>
-                          <span className="truncate">{label}</span>
+                          <Icon className="h-3.5 w-3.5">{ICONS.branch}</Icon>
+                          {label}
                         </button>
                       ))}
                     </div>
                   </div>
                 </div>
+
+                <p className="mt-3 font-mono text-xs text-zinc-500">
+                  public repos only · results are cached for faster loads
+                </p>
               </div>
 
-              <p className="mt-4 text-center text-xs text-slate-500">
-                Public repositories only · Results are cached for faster loads
-              </p>
+              <HeroTerminal />
             </section>
 
             {/* Features */}
             <section>
-              <div className="mx-auto mb-10 max-w-2xl text-center">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <div className="mb-10 max-w-2xl">
+                <p className="font-mono text-xs uppercase tracking-wider text-indigo-500">
+                  features
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
                   Everything you need to get started
                 </h2>
-                <p className="mt-2 text-slate-600">
+                <p className="mt-2 text-zinc-600 dark:text-zinc-400">
                   From first glance to first pull request — faster.
                 </p>
               </div>
@@ -521,17 +502,15 @@ export default function Home() {
                 {FEATURES.map((f) => (
                   <div
                     key={f.title}
-                    className="group rounded-2xl border border-white/70 bg-white/70 p-6 shadow-sm shadow-indigo-500/5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/10"
+                    className="group rounded-xl border border-zinc-200 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-500/50"
                   >
-                    <div
-                      className={`grid h-12 w-12 place-items-center rounded-xl text-white shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${f.gradient}`}
-                    >
-                      <Icon className="h-6 w-6">{f.icon}</Icon>
+                    <div className="grid h-11 w-11 place-items-center rounded-lg bg-indigo-50 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white dark:bg-indigo-500/10 dark:text-indigo-400 dark:group-hover:bg-indigo-500 dark:group-hover:text-white">
+                      <Icon className="h-5 w-5">{f.icon}</Icon>
                     </div>
-                    <h3 className="mt-5 text-base font-bold text-slate-900">
+                    <h3 className="mt-5 text-base font-bold text-zinc-900 dark:text-zinc-100">
                       {f.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                       {f.desc}
                     </p>
                   </div>
@@ -543,7 +522,7 @@ export default function Home() {
           <div className="animate-fade-in space-y-6 sm:space-y-8">
             <button
               onClick={handleReset}
-              className="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-white/80 hover:text-slate-900"
+              className="group inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
               <Icon className="h-4 w-4 transition-transform group-hover:-translate-x-1">
                 {ICONS.back}
@@ -552,19 +531,22 @@ export default function Home() {
             </button>
 
             {/* Repo header */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/70 bg-white/70 p-6 shadow-xl shadow-indigo-500/5 backdrop-blur-xl sm:p-8">
-              <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-linear-to-br from-indigo-400/30 to-fuchsia-400/30 blur-2xl" />
+            <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+              <div
+                aria-hidden="true"
+                className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-indigo-500/15 blur-3xl"
+              />
 
               <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-4">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-2xl font-bold text-white shadow-lg shadow-violet-500/30">
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 font-mono text-2xl font-bold text-white shadow-lg shadow-indigo-500/30">
                     {result.meta.repo.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-500">
-                      {result.meta.owner}
+                    <p className="truncate font-mono text-sm text-zinc-500">
+                      {result.meta.owner} /
                     </p>
-                    <h2 className="truncate text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                    <h2 className="truncate font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
                       {result.meta.repo}
                     </h2>
                   </div>
@@ -574,11 +556,11 @@ export default function Home() {
                   href={`https://github.com/${result.meta.owner}/${result.meta.repo}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex w-fit items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-slate-800 hover:shadow-lg active:scale-95"
+                  className="group inline-flex w-fit items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-700 active:scale-95 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
                 >
                   View on GitHub
-                  <Icon className="h-4 w-4 transition-transform group-hover:translate-x-1">
-                    {ICONS.arrow}
+                  <Icon className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+                    {ICONS.external}
                   </Icon>
                 </a>
               </div>
@@ -609,19 +591,16 @@ export default function Home() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
               <StatTile
                 label="Total files"
                 value={result.totalFiles.toLocaleString()}
                 icon={ICONS.file}
-                gradient="bg-linear-to-br from-indigo-500 to-violet-600 shadow-indigo-500/30"
               />
               <StatTile
                 label="Default branch"
                 value={result.meta.defaultBranch}
                 icon={ICONS.branch}
-                mono
-                gradient="bg-linear-to-br from-sky-500 to-cyan-500 shadow-sky-500/30"
               />
               <StatTile
                 label="AI model"
@@ -631,7 +610,6 @@ export default function Home() {
                     : result.provider
                 }
                 icon={ICONS.spark}
-                gradient="bg-linear-to-br from-fuchsia-500 to-pink-500 shadow-fuchsia-500/30"
               />
               <StatTile
                 label="Based on"
@@ -639,7 +617,6 @@ export default function Home() {
                   CONTEXT_LABEL[result.contextLevel ?? "readme"] ?? "Analyzed"
                 }
                 icon={ICONS.book}
-                gradient="bg-linear-to-br from-emerald-500 to-teal-500 shadow-emerald-500/30"
               />
             </div>
 

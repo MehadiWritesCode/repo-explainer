@@ -1,54 +1,21 @@
 @import "tailwindcss";
-@layer utilities {
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
+@plugin "@tailwindcss/typography";
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+/* Class-based dark mode (Tailwind v4) */
+@custom-variant dark (&:where(.dark, .dark *));
 
-  ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-  }
+@theme {
+  /* Latin → Geist, Bangla glyphs → Noto Sans Bengali (automatic fallback) */
+  --font-sans:
+    var(--font-geist-sans), var(--font-bengali), ui-sans-serif, system-ui,
+    "Segoe UI", sans-serif;
+  --font-mono:
+    var(--font-geist-mono), var(--font-bengali), ui-monospace, "Cascadia Code",
+    Consolas, monospace;
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-  }
-}
+  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-fade-in: fade-in 0.3s ease-out;
 
-/* Smooth transitions */
-@layer base {
-  * {
-    @apply transition-colors;
-  }
-
-  body {
-    @apply bg-gradient-to-br from-slate-50 via-white to-blue-50 text-slate-900;
-  }
-
-  /* Focus states for accessibility */
-  :focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
-  }
-
-  button:focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
-  }
-
-  input:focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
-  }
-
-  a:focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2 rounded;
-  }
-}
-
-/* Animation classes */
-@layer utilities {
   @keyframes slide-up {
     from {
       opacity: 0;
@@ -68,26 +35,89 @@
       opacity: 1;
     }
   }
+}
 
-  .animate-slide-up {
-    animation: slide-up 0.3s ease-out;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
   }
 
-  .animate-fade-in {
-    animation: fade-in 0.3s ease-out;
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Smooth theme switching only on the surface that actually changes */
+  body {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  /* Scrollbars (Firefox) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+  }
+
+  .dark * {
+    scrollbar-color: #3f3f46 transparent;
+  }
+
+  /* Scrollbars (Chrome / Edge / Safari) */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #52525b;
+  }
+
+  /* Keyboard focus (inputs already have their own focus ring) */
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid #6366f1; /* indigo-500 */
+    outline-offset: 2px;
+  }
+
+  input:focus-visible {
+    outline: none;
   }
 }
 
-/* Print styles */
 @media print {
   .no-print {
     display: none;
   }
 }
 
-/* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
