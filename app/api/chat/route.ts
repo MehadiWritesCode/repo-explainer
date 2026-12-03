@@ -1,31 +1,62 @@
-// app/api/chat/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import Groq from "groq-sdk";
+import { runLLM, LLMUnavailableError, type ChatMessage } from "@/lib/llm/chain";
+import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const MAX_QUESTION_CHARS = 1000;
+const MAX_CONTEXT_CHARS = 14_000; // ~3.5K tokens, fits Groq free TPM
+const MAX_HISTORY_MESSAGES = 4;
+const MAX_HISTORY_CHARS = 800;
+const CHAT_LIMIT_PER_HOUR = 20;
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
-
-// Rough token guard: if the analyzed content is huge, trim it so the
-// context + question + history still fits in the model's window.
-function truncateContext(content: string, maxChars = 24000): string {
-  if (content.length <= maxChars) return content;
+function truncateContext(content: string): string {
+  if (content.length <= MAX_CONTEXT_CHARS) return content;
   return (
-    content.slice(0, maxChars) +
+    content.slice(0, MAX_CONTEXT_CHARS) +
     "\n\n[...content truncated for length, ask about a specific file or section for more detail...]"
   );
 }
 
+function cleanHistory(history: unknown): ChatMessage[] {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter(
+      (m): m is ChatMessage =>
+        m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string",
+    )
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((m) => ({
+      role: m.role,
+      content: m.content.slice(0, MAX_HISTORY_CHARS),
+    }));
+}
+
 export async function POST(req: NextRequest) {
+  const limit = await checkRateLimit(
+    `chat:${getClientIp(req)}`,
+    CHAT_LIMIT_PER_HOUR,
+    3600,
+  );
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many questions. Please try again a little later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   try {
     const { question, repoContent, owner, repo, history } = await req.json();
 
     if (!question || typeof question !== "string") {
       return NextResponse.json(
         { error: "question is required" },
+        { status: 400 },
+      );
+    }
+    if (question.length > MAX_QUESTION_CHARS) {
+      return NextResponse.json(
+        { error: "question is too long" },
         { status: 400 },
       );
     }
@@ -36,46 +67,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const context = truncateContext(repoContent);
+    const safeOwner = String(owner ?? "").slice(0, 100);
+    const safeRepo = String(repo ?? "").slice(0, 100);
 
-    const conversationHistory: ChatMessage[] = Array.isArray(history)
-      ? history.slice(-6) // keep last 6 turns to control token usage
-      : [];
-
-    const completion = await groq.chat.completions.create({
-      model: "openai/gpt-oss-120b",
-      max_tokens: 1500,
+    const result = await runLLM({
+      system:
+        `You are a helpful codebase assistant answering questions about the GitHub repository ${safeOwner}/${safeRepo}. ` +
+        "Answer ONLY using the provided repository analysis below. " +
+        "If the answer isn't in the provided content, say you don't have enough information from the analysis rather than guessing. " +
+        "Be concise and technical. Use Markdown formatting (code blocks, lists) where helpful. " +
+        "When relevant, mention which file or section your answer is based on.\n\n" +
+        `--- REPOSITORY ANALYSIS ---\n${truncateContext(repoContent)}\n--- END ANALYSIS ---`,
+      messages: [...cleanHistory(history), { role: "user", content: question }],
+      maxTokens: 1000,
       temperature: 0.3,
-      messages: [
-        {
-          role: "system",
-          content:
-            `You are a helpful codebase assistant answering questions about the GitHub repository ${owner}/${repo}. ` +
-            "Answer ONLY using the provided repository analysis below. " +
-            "If the answer isn't in the provided content, say you don't have enough information from the analysis rather than guessing. " +
-            "Be concise and technical. Use Markdown formatting (code blocks, lists) where helpful. " +
-            "When relevant, mention which file or section your answer is based on.\n\n" +
-            `--- REPOSITORY ANALYSIS ---\n${context}\n--- END ANALYSIS ---`,
-        },
-        ...conversationHistory.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
-        { role: "user", content: question },
-      ],
     });
 
-    const answer = completion.choices[0]?.message?.content ?? "";
-
-    if (!answer) {
+    return NextResponse.json({ answer: result.content });
+  } catch (err) {
+    if (err instanceof LLMUnavailableError) {
       return NextResponse.json(
-        { error: "Empty response from model" },
-        { status: 502 },
+        {
+          error:
+            "The AI is busy right now (free-tier limits). Please try again in a minute.",
+        },
+        { status: 503 },
       );
     }
-
-    return NextResponse.json({ answer });
-  } catch (err) {
     console.error("Chat error:", err);
     return NextResponse.json(
       { error: "Failed to get an answer" },

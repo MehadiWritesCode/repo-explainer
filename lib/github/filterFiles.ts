@@ -6,11 +6,15 @@ const IGNORED_DIRS = [
   ".next",
   "dist",
   "build",
+  "out",
+  "target",
   "vendor",
   "__pycache__",
   ".venv",
   "venv",
   "coverage",
+  ".gradle",
+  ".idea",
 ];
 
 const IGNORED_FILE_PATTERNS = [
@@ -23,7 +27,7 @@ const IGNORED_FILE_PATTERNS = [
   /\.min\.(js|css)$/,
 ];
 
-const MAX_FILE_SIZE = 50_000; // ~50KB, skip huge generated/data files
+const MAX_FILE_SIZE = 50_000;
 
 export function isIgnoredPath(path: string): boolean {
   const segments = path.split("/");
@@ -42,25 +46,58 @@ export function filterRepoTree(items: GithubTreeItem[]): GithubTreeItem[] {
   });
 }
 
-/** Picks high-priority files to actually fetch content for (README, configs, entry points) */
-export function pickPriorityFiles(items: GithubTreeItem[]): string[] {
-  const priorityPatterns = [
-    /^readme\.md$/i,
-    /^package\.json$/,
-    /^requirements\.txt$/,
-    /^pyproject\.toml$/,
-    /^go\.mod$/,
-    /^cargo\.toml$/,
-    /^next\.config\.(js|ts|mjs)$/,
-    /^tsconfig\.json$/,
-    /^(src\/)?main\.(py|go|rs|ts|js)$/,
-    /^(app|src)\/(page|index|app)\.(tsx?|jsx?)$/,
-    /^index\.(ts|js)$/,
-  ];
+const TEXT_FILE =
+  /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|rb|php|cs|c|cc|cpp|h|hpp|swift|md|rst|json|toml|ya?ml|gradle|xml|sh)$/i;
+const SPECIAL_NAMES = /(^|\/)(Dockerfile|Makefile)$/;
 
+const SCORE_RULES: Array<[RegExp, number]> = [
+  [/^readme(\.(md|rst|txt))?$/i, 100], // root README only
+  [
+    /(^|\/)(package\.json|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|composer\.json|Gemfile|requirements\.txt)$/,
+    90,
+  ],
+  [/(^|\/)(architecture|contributing|design)\.md$/i, 50],
+  [
+    /(^|\/)(main|index|app|server|cli|manage|wsgi|asgi)\.(ts|tsx|js|jsx|mjs|py|go|rs|java|kt|rb|php|cs)$/,
+    70,
+  ],
+  [/^(src\/)?app\/(page|layout)\.(tsx|jsx)$/, 55],
+  [/(^|\/)(Dockerfile|docker-compose\.ya?ml|Makefile)$/, 60],
+  [/(^|\/)(next|vite|webpack|nuxt|svelte|astro)\.config\.(js|ts|mjs|cjs)$/, 40],
+  [/(^|\/)(routes?|api|controllers?|handlers?)\//, 30],
+  [/(^|\/)(models?|schema|entities)\//, 25],
+  [/(^|\/)(tests?|spec|__tests__|fixtures|examples?|docs?|\.github)\//i, -40],
+  [/\.(test|spec)\.[a-z]+$/i, -40],
+];
+
+/** Higher = more useful for understanding the repo. Score <= 0 → skipped. */
+export function scoreFile(path: string, size = 0): number {
+  if (!TEXT_FILE.test(path) && !SPECIAL_NAMES.test(path)) return -1000;
+
+  let score = 0;
+  for (const [re, weight] of SCORE_RULES) {
+    if (re.test(path)) score += weight;
+  }
+
+  const depth = path.split("/").length - 1;
+  score -= depth * 5; // deeper files matter less
+  if (size > 0 && size < 100) score -= 30; // nearly empty
+
+  return score;
+}
+
+/** Best-first list of file paths worth fetching (monorepo-friendly). */
+export function pickPriorityFiles(
+  items: GithubTreeItem[],
+  limit = 14,
+): string[] {
   return items
-    .filter((item) =>
-      priorityPatterns.some((pattern) => pattern.test(item.path)),
-    )
-    .map((item) => item.path);
+    .map((item) => ({
+      path: item.path,
+      score: scoreFile(item.path, item.size),
+    }))
+    .filter((f) => f.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((f) => f.path);
 }
